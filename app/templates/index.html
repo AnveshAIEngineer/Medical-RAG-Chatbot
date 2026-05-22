@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>AI Medical RAG Chatbot</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+
+        body{
+            font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+            background:linear-gradient(135deg,#eef2ff,#f8fafc);
+            color:#1e293b;
+            min-height:100vh;
+            padding:40px 20px;
+            overflow:hidden;
+            position:relative;
+        }
+
+        /* Floating Medical Icons */
+
+        .floating-icons span{
+            position:fixed;
+            font-size:45px;
+            opacity:0.08;
+            animation:float 10s infinite ease-in-out;
+            z-index:0;
+        }
+
+        .floating-icons span:nth-child(1){
+            top:8%;
+            left:5%;
+        }
+
+        .floating-icons span:nth-child(2){
+            top:75%;
+            left:10%;
+        }
+
+        .floating-icons span:nth-child(3){
+            top:18%;
+            right:8%;
+        }
+
+        .floating-icons span:nth-child(4){
+            bottom:10%;
+            right:15%;
+        }
+
+        .floating-icons span:nth-child(5){
+            top:45%;
+            left:48%;
+        }
+
+        @keyframes float{
+            0%{
+                transform:translateY(0px);
+            }
+
+            50%{
+                transform:translateY(-25px);
+            }
+
+            100%{
+                transform:translateY(0px);
+            }
+        }
+
+        .chat-container{
+            position:relative;
+            z-index:2;
+            max-width:950px;
+            margin:auto;
+            background:rgba(255,255,255,0.75);
+            backdrop-filter:blur(16px);
+            border-radius:24px;
+            padding:35px;
+            box-shadow:0 10px 40px rgba(0,0,0,0.08);
+            border:1px solid rgba(255,255,255,0.4);
+        }
+
+        .header{
+            text-align:center;
+            margin-bottom:30px;
+        }
+
+        .heartbeat{
+            font-size:40px;
+            color:#0f172a;
+            margin-bottom:10px;
+            animation:pulse 1.5s infinite;
+        }
+
+        @keyframes pulse{
+            0%{
+                transform:scale(1);
+            }
+
+            50%{
+                transform:scale(1.04);
+            }
+
+            100%{
+                transform:scale(1);
+            }
+        }
+
+        .header p{
+            color:#64748b;
+            font-size:16px;
+        }
+
+        .error{
+            background:#fee2e2;
+            color:#dc2626;
+            padding:14px;
+            border-radius:12px;
+            margin-bottom:20px;
+            border:1px solid #fecaca;
+        }
+
+        #chat-box{
+            display:flex;
+            flex-direction:column;
+            gap:18px;
+            margin-bottom:30px;
+            max-height:500px;
+            overflow-y:auto;
+            padding-right:5px;
+        }
+
+        /* Message Animation */
+
+        .message{
+            padding:18px;
+            border-radius:18px;
+            line-height:1.7;
+            font-size:15px;
+            max-width:85%;
+            word-wrap:break-word;
+            animation:fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn{
+            from{
+                opacity:0;
+                transform:translateY(10px);
+            }
+
+            to{
+                opacity:1;
+                transform:translateY(0);
+            }
+        }
+
+        .user{
+            align-self:flex-end;
+            background:linear-gradient(135deg,#2563eb,#1d4ed8);
+            color:white;
+            border-bottom-right-radius:6px;
+            box-shadow:0 6px 18px rgba(37,99,235,0.25);
+        }
+
+        .assistant{
+            align-self:flex-start;
+            background:linear-gradient(135deg,#ecfeff,#f0fdf4);
+            color:#0f172a;
+            border-left:5px solid #14b8a6;
+            border-radius:18px;
+            padding:20px;
+            box-shadow:0 6px 18px rgba(20,184,166,0.12);
+            position:relative;
+        }
+
+        .assistant::before{
+            content:"";
+            position:absolute;
+            top:18px;
+            left:-11px;
+            width:14px;
+            height:14px;
+            background:#14b8a6;
+            border-radius:50%;
+            box-shadow:0 0 0 6px rgba(20,184,166,0.15);
+        }
+
+        .assistant strong{
+            color:#0f766e;
+            font-size:15px;
+        }
+
+        .message strong{
+            display:block;
+            margin-bottom:8px;
+            font-size:14px;
+        }
+
+        .input-section{
+            margin-top:20px;
+        }
+
+        textarea{
+            width:100%;
+            min-height:120px;
+            padding:18px;
+            border-radius:16px;
+            border:1px solid #cbd5e1;
+            outline:none;
+            resize:none;
+            font-size:15px;
+            transition:0.3s ease;
+            background:#f8fafc;
+        }
+
+        textarea:focus{
+            border-color:#2563eb;
+            background:white;
+            box-shadow:0 0 0 4px rgba(37,99,235,0.12);
+        }
+
+        .button-group{
+            display:flex;
+            gap:15px;
+            margin-top:18px;
+        }
+
+        button{
+            border:none;
+            padding:14px 22px;
+            border-radius:14px;
+            font-size:15px;
+            font-weight:600;
+            cursor:pointer;
+            transition:0.3s ease;
+        }
+
+        .send-btn{
+            background:linear-gradient(135deg,#2563eb,#1d4ed8);
+            color:white;
+            flex:1;
+            box-shadow:0 6px 18px rgba(37,99,235,0.25);
+        }
+
+        .send-btn:hover{
+            transform:translateY(-2px);
+            opacity:0.95;
+        }
+
+        .clear-btn{
+            background:#e2e8f0;
+            color:#0f172a;
+        }
+
+        .clear-btn:hover{
+            background:#cbd5e1;
+        }
+
+        /* Scrollbar */
+
+        #chat-box::-webkit-scrollbar{
+            width:6px;
+        }
+
+        #chat-box::-webkit-scrollbar-thumb{
+            background:#cbd5e1;
+            border-radius:10px;
+        }
+
+        /* Responsive */
+
+        @media(max-width:768px){
+
+            body{
+                padding:20px 10px;
+            }
+
+            .chat-container{
+                padding:22px;
+            }
+
+            .heartbeat{
+                font-size:30px;
+            }
+
+            .message{
+                max-width:100%;
+            }
+
+            .button-group{
+                flex-direction:column;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <!-- Floating Icons -->
+
+    <div class="floating-icons">
+        <span>🩺</span>
+        <span>💊</span>
+        <span>🧬</span>
+        <span>❤️</span>
+        <span>🩻</span>
+    </div>
+
+    <div class="chat-container">
+
+        <div class="header">
+            <h1 class="heartbeat">🩺 AI Medical Chatbot</h1>
+            <p>Smart Medical Assistant for Health-Related Questions</p>
+        </div>
+
+        {% if error %}
+            <div class="error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <div id="chat-box">
+
+            {% for msg in messages %}
+
+                <div class="message {{ msg.role }}">
+
+                    <strong>
+                        {% if msg.role == 'user' %}
+                            You
+                        {% else %}
+                            Dr. AI
+                        {% endif %}
+                    </strong>
+
+                    {{ msg.content | safe | nl2br }}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="input-section">
+
+            <form method="post" action="{{ url_for('index') }}">
+
+                <textarea
+                    name="prompt"
+                    placeholder="Describe your symptoms or ask a medical question..."
+                    required
+                ></textarea>
+
+                <div class="button-group">
+
+                    <button type="submit" class="send-btn">
+                        Send Message
+                    </button>
+
+                </div>
+
+            </form>
+
+            <form method="get" action="{{ url_for('clear') }}">
+
+                <div class="button-group">
+
+                    <button type="submit" class="clear-btn">
+                        Clear Chat
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
